@@ -160,6 +160,7 @@ describe('markilo start (bundled)', () => {
         expect(svg, f).not.toContain('<text');
       }
     expect(existsSync(join(cwd, 'out', 'proposals.png'))).toBe(true);
+    for (const p of summary.proposals) expect(existsSync(join(cwd, 'out', p.preview)), p.id).toBe(true);
     expect(run(['--name', 'Çınar', '-o', 'out'], cwd).status).not.toBe(0);
   }, 60_000);
 

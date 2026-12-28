@@ -6,13 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-28
+
 ### Added
 
 - **`markilo start`**: a first identity without a language model. A name, a subject (food, home, pets, ...) and a mood
   give three different proposals: one symbol that says the subject, one abstract, one from the first letter, each with
   its own face, colours, wordmark and lockups. The symbols come from 25 drawing recipes; the quality checks decide which
   drawings may be shown. The same input always gives the same result, `--round 2` gives the next set, and a set takes
-  about a second. `starter.json` lists what was not done: competitor research, originality check, name check and custom
+  about a second. Each proposal has a `preview.png` that shows it on paper, small and on dark. `starter.json` lists what was not done: competitor research, originality check, name check and custom
   drawing remain the work of the full studio.
 
 ### Fixed
