@@ -33,6 +33,7 @@ const GROUPS: [string, string[]][] = [
       'concept update',
       'refresh',
       'proposals',
+      'start',
       'wordmark',
       'wordmarks',
       'family glyphs',

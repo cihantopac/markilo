@@ -77,6 +77,7 @@ import {
   wordOnlyCopy,
 } from '../design/glyphs.js';
 import { composeLockup } from '../design/lockup.js';
+import { SUBJECTS, type Subject } from '../design/motifs.js';
 import { generatePalette } from '../design/palette.js';
 import {
   AUTONOMOUS_ROUNDS,
@@ -93,6 +94,7 @@ import {
   roundOrder,
   rounds,
 } from '../design/rounds.js';
+import { MOODS, type MoodId, starterBoard, startIdentity } from '../design/starter.js';
 import { wordmarkSvg } from '../design/wordmark.js';
 import { defaultFonts, exploreWordmarks } from '../design/wordmarks.js';
 import { GROUP_INFO, resolveDeliverables, suggestDeliverables } from '../export/deliverables.js';
@@ -3953,6 +3955,81 @@ export const COMMANDS: CommandSpec[] = [
       const r = await centerOptically(readText(file(c, pos(c, 0, 'in.svg'))));
       writeFileSafe(out, r.svg, { force: c.bool('force') });
       return { out: c.req('out'), dx: r.dx, dy: r.dy, before: r.before, after: r.after };
+    },
+  },
+  {
+    name: 'start',
+    summary:
+      'A first identity without a language model: a name, a subject and a mood give a few different proposals (symbol, wordmark, lockups, colours), drawn from recipes and chosen by the quality checks. The same input always gives the same result.',
+    usage:
+      'start --name <name> [--subject food|cafe|nature|beauty|home|shop|health|education|technology|finance|travel|pets|other] [--mood calm|lively|elegant|strong|warm|technical] [--round <n>] [--count <1-6>] [--primary <#hex>] [--locale tr] -o <dir> [--force]',
+    options: {
+      name: { type: 'string', description: 'The name as it is written' },
+      subject: { type: 'string', description: `What it is about: ${Object.keys(SUBJECTS).join(' | ')}` },
+      mood: { type: 'string', description: Object.keys(MOODS).join(' | ') },
+      round: { type: 'string', description: 'Other drawings for the same input: 2, 3, … (default 1)' },
+      count: { type: 'string', description: 'Proposals (default 3, at most 6)' },
+      primary: { type: 'string', description: 'Fix the main colour; the accent is derived from it' },
+      locale: { type: 'string', description: 'Casing locale (tr for Turkish i/İ)' },
+      out: { type: 'string', short: 'o', description: 'Folder for the proposals' },
+      force: { type: 'boolean', description: 'Overwrite files' },
+    },
+    async run(c) {
+      const dir = file(c, c.req('out'));
+      const force = c.bool('force');
+      const primary = c.str('primary') ? normalizeColor(c.str('primary')!) : undefined;
+      if (c.str('primary') && !primary)
+        throw new MarkiloError('USAGE', '--primary must be a colour, e.g. #1f6f5c.');
+      const result = await startIdentity({
+        name: c.req('name'),
+        ...(c.str('subject') ? { subject: c.str('subject') as Subject } : {}),
+        ...(c.str('mood') ? { mood: c.str('mood') as MoodId } : {}),
+        ...(c.str('locale') ? { locale: c.str('locale')! } : {}),
+        ...(primary ? { primary } : {}),
+        round: c.num('round', 1)!,
+        count: c.num('count', 3)!,
+      });
+      const board = await starterBoard(result);
+      const proposals = result.proposals.map((p) => {
+        const files = {
+          symbol: 'symbol.svg',
+          symbolOnDark: 'symbol-on-dark.svg',
+          wordmark: 'wordmark.svg',
+          wordmarkOnDark: 'wordmark-on-dark.svg',
+          horizontal: 'lockup-horizontal.svg',
+          stacked: 'lockup-stacked.svg',
+        } as const;
+        for (const [key, name] of Object.entries(files))
+          writeFileSafe(join(dir, p.id, name), p[key as keyof typeof files], { force });
+        writeFileSafe(join(dir, p.id, 'construction.json'), `${JSON.stringify(p.construction, null, 2)}\n`, {
+          force,
+        });
+        return {
+          id: p.id,
+          kind: p.kind,
+          motif: p.motif,
+          idea: p.idea,
+          colors: p.colors,
+          type: p.type,
+          checks: p.checks,
+          files: Object.fromEntries(Object.entries(files).map(([k, f]) => [k, `${p.id}/${f}`])),
+        };
+      });
+      const summary = {
+        schema: 'markilo/starter@1',
+        name: result.name,
+        subject: result.subject,
+        mood: result.mood,
+        round: result.round,
+        drawn: result.drawn,
+        passed: result.passed,
+        // What this command does not do, so nobody takes a first proposal for a finished identity.
+        notDone: ['competitor-research', 'originality-check', 'name-check', 'custom-drawing'],
+        proposals,
+      };
+      writeFileSafe(join(dir, 'starter.json'), `${JSON.stringify(summary, null, 2)}\n`, { force });
+      writeFileSafe(join(dir, 'proposals.png'), board, { force });
+      return { out: c.req('out'), ...summary };
     },
   },
   {
