@@ -3991,7 +3991,11 @@ export const COMMANDS: CommandSpec[] = [
         count: c.num('count', 3)!,
       });
       const board = await starterBoard(result);
-      const proposals = result.proposals.map((p) => {
+      // One picture per proposal: to show it before its files are handed over.
+      const previews = await Promise.all(
+        result.proposals.map((p) => starterBoard({ ...result, proposals: [p] })),
+      );
+      const proposals = result.proposals.map((p, i) => {
         const files = {
           symbol: 'symbol.svg',
           symbolOnDark: 'symbol-on-dark.svg',
@@ -4005,6 +4009,7 @@ export const COMMANDS: CommandSpec[] = [
         writeFileSafe(join(dir, p.id, 'construction.json'), `${JSON.stringify(p.construction, null, 2)}\n`, {
           force,
         });
+        writeFileSafe(join(dir, p.id, 'preview.png'), previews[i]!, { force });
         return {
           id: p.id,
           kind: p.kind,
@@ -4014,6 +4019,7 @@ export const COMMANDS: CommandSpec[] = [
           type: p.type,
           checks: p.checks,
           files: Object.fromEntries(Object.entries(files).map(([k, f]) => [k, `${p.id}/${f}`])),
+          preview: `${p.id}/preview.png`,
         };
       });
       const summary = {
