@@ -2954,7 +2954,8 @@ export const COMMANDS: CommandSpec[] = [
         const dir = join(w.conceptFile(slug, cur.id, 'rejected'), stamp);
         mkdirSync(dir, { recursive: true });
         renameSync(target, join(dir, rel.split('/').pop()!));
-        movedTo = join('rejected', stamp);
+        // Forward slashes on every system: this is output, not a path to open.
+        movedTo = `rejected/${stamp}`;
       }
       for (const [rel, text] of texts) {
         const target = w.conceptFile(slug, cur.id, rel);
@@ -5022,7 +5023,7 @@ export const COMMANDS: CommandSpec[] = [
         const files: string[] = [];
         for (const { name, png } of rendered) {
           writeGenerated(join(dir, name), png);
-          files.push(join(c.str('out-dir')!, name));
+          files.push(`${c.str('out-dir')!.replace(/[\\/]+$/, '')}/${name}`);
         }
         return { files };
       }

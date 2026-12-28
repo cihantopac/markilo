@@ -1485,7 +1485,8 @@ describe('cli export --out and --progress', () => {
       ['/'],
       [join(cwd, 'link-to-final')],
       [join(cwd, 'link-to-final', 'x')],
-      [join(brandDir, 'FINAL', 'sub')],
+      // The same folder only where names ignore case (macOS, Windows); on Linux it is another one.
+      ...(existsSync(join(brandDir, 'FINAL')) ? [[join(brandDir, 'FINAL', 'sub')]] : []),
       [''],
       [plain, '--clean'],
       [full, '--clean'],

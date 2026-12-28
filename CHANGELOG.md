@@ -15,6 +15,10 @@ All notable changes to this project are documented here. The format follows
   about a second. `starter.json` lists what was not done: competitor research, originality check, name check and custom
   drawing remain the work of the full studio.
 
+### Fixed
+
+- `concept revert` and `render --out-dir` print their paths with forward slashes on Windows too.
+
 ## [1.8.0] - 2026-11-19
 
 Refreshing an existing mark is a first-class path. A raster logo is traced to SVG, rebuilt as clean geometry against a
