@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { transformed } from '../src/analyze/calibrate.js';
 import { loadMark } from '../src/analyze/mark.js';
@@ -472,9 +473,11 @@ describe('WebP end to end', () => {
   });
 
   it('loads a WebP as a mark and embeds it as image/webp in calibration', async () => {
-    const m = await loadMark(new URL('./fixtures/raster/orbit-lossless.webp', import.meta.url).pathname);
+    const m = await loadMark(
+      fileURLToPath(new URL('./fixtures/raster/orbit-lossless.webp', import.meta.url)),
+    );
     expect(m.kind).toBe('raster');
-    const png = await loadMark(new URL('./fixtures/raster/orbit.png', import.meta.url).pathname);
+    const png = await loadMark(fileURLToPath(new URL('./fixtures/raster/orbit.png', import.meta.url)));
     expect(m.hashes).toEqual(png.hashes);
     const svg = transformed({ id: 'orbit', raster: fixture('orbit-lossy.webp') }, 'mirror')!;
     expect(svg).toContain('data:image/webp;base64,');
@@ -513,7 +516,7 @@ describe('WebP references', () => {
         '--photo',
         id,
         '--mark',
-        new URL('./fixtures/marks/orbit.svg', import.meta.url).pathname,
+        fileURLToPath(new URL('./fixtures/marks/orbit.svg', import.meta.url)),
       ],
       dir,
     );
