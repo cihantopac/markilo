@@ -2,13 +2,13 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { hexToOklch } from '../src/analyze/color.js';
+import { contrastRatio, hexToOklch, hexToRgb } from '../src/analyze/color.js';
 import { sampleFromSvg } from '../src/analyze/mark.js';
 import { compareMarks } from '../src/analyze/similarity.js';
 import { scoreSvg } from '../src/construct/vary.js';
 import { fontInfo } from '../src/design/fonts.js';
 import { AVOID_HUES, MOTIFS, SUBJECTS, type Subject } from '../src/design/motifs.js';
-import { drawIt, MOODS, type MoodId, startIdentity } from '../src/design/starter.js';
+import { coloursFor, drawIt, MOODS, type MoodId, startIdentity } from '../src/design/starter.js';
 import { lintSvg } from '../src/svg/lint.js';
 import { tmp } from './helpers.js';
 
@@ -168,5 +168,49 @@ describe('markilo start (bundled)', () => {
     const r = run(['--name', 'A', '--subject', 'cars', '-o', 'out'], tmp());
     expect(r.status).not.toBe(0);
     expect(r.stderr).toContain('subject is one of food');
+  });
+});
+
+describe('a colour the name already has', () => {
+  it('gives two colours that differ in grey, and an ink when it is too light for paper', () => {
+    for (let r = 0; r < 256; r += 51)
+      for (let g = 0; g < 256; g += 51)
+        for (let b = 0; b < 256; b += 51) {
+          const hex = `#${[r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('')}`;
+          const [primary, accent] = coloursFor(hex);
+          expect([primary, accent]).toContain(hex);
+          expect(contrastRatio(primary, '#ffffff'), hex).toBeGreaterThanOrEqual(3);
+          const grey = (c: string) => {
+            const p = hexToRgb(c);
+            return 0.299 * p.r + 0.587 * p.g + 0.114 * p.b;
+          };
+          expect(Math.abs(grey(primary) - grey(accent)), hex).toBeGreaterThanOrEqual(60);
+        }
+    expect(coloursFor('#FFD700')[1]).toBe('#ffd700');
+    expect(coloursFor('#1F6FEB')[0]).toBe('#1f6feb');
+  });
+
+  it('still gives three proposals, whatever the colour', async () => {
+    for (const primary of [
+      '#ffd700',
+      '#9e8500',
+      '#4a741f',
+      '#c4421a',
+      '#005e5b',
+      '#e91e63',
+      '#7f7f7f',
+      '#000000',
+    ]) {
+      const set = await startIdentity({
+        name: 'Kişisel QR',
+        subject: 'technology',
+        mood: 'technical',
+        primary,
+        locale: 'tr',
+      });
+      expect(set.proposals, primary).toHaveLength(3);
+      expect(set.primary).toBe(primary);
+      for (const p of set.proposals) expect(contrastRatio(p.colors.onDark, '#15171c')).toBeGreaterThan(4.4);
+    }
   });
 });

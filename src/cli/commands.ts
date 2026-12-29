@@ -3970,7 +3970,11 @@ export const COMMANDS: CommandSpec[] = [
       mood: { type: 'string', description: Object.keys(MOODS).join(' | ') },
       round: { type: 'string', description: 'Other drawings for the same input: 2, 3, … (default 1)' },
       count: { type: 'string', description: 'Proposals (default 3, at most 6)' },
-      primary: { type: 'string', description: 'Fix the main colour; the accent is derived from it' },
+      primary: {
+        type: 'string',
+        description:
+          'The colour to build on: the main one, or the accent when it is too light to be read on paper',
+      },
       locale: { type: 'string', description: 'Casing locale (tr for Turkish i/İ)' },
       out: { type: 'string', short: 'o', description: 'Folder for the proposals' },
       force: { type: 'boolean', description: 'Overwrite files' },
@@ -4028,6 +4032,7 @@ export const COMMANDS: CommandSpec[] = [
         subject: result.subject,
         mood: result.mood,
         round: result.round,
+        primary: result.primary,
         drawn: result.drawn,
         passed: result.passed,
         // What this command does not do, so nobody takes a first proposal for a finished identity.
