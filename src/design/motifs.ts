@@ -343,6 +343,615 @@ export const MOTIFS: readonly Motif[] = [
       );
     },
   },
+  {
+    id: 'nodes',
+    kind: 'subject',
+    idea: { en: 'three points connected, one of them lit', tr: 'birbirine bağlı üç nokta, biri parlak' },
+    draw({ rand }) {
+      const turn = pick(rand, [0, 60, -30]);
+      const at = [0, 120, 240].map((a) => {
+        const t = ((a + turn) * Math.PI) / 180;
+        return [512 + 330 * Math.sin(t), 512 - 330 * Math.cos(t)] as const;
+      });
+      const lit = circle(at[0]![0], at[0]![1], 150);
+      const web: Shape = {
+        union: [
+          {
+            line: { points: [[...at[0]!], [...at[1]!], [...at[2]!], [...at[0]!]], width: 84, join: 'round' },
+          },
+          circle(at[1]![0], at[1]![1], 128),
+          circle(at[2]![0], at[2]![1], 128),
+        ],
+      };
+      return spec(primary({ gap: { shape: web, cut: lit, width: 78 } }), accent(lit));
+    },
+  },
+  {
+    id: 'chip',
+    kind: 'subject',
+    idea: { en: 'a chip with a lit core', tr: 'çekirdeği yanan bir çip' },
+    draw({ rand }) {
+      const r = pick(rand, [60, 130]);
+      const pin = (x: number): Shape => rect(x, 60, 88, 904, 44);
+      const pins: Shape = { union: [pin(318), pin(618)] };
+      const body = rect(196, 196, 632, 632, r);
+      return spec(
+        primary({
+          subtract: [
+            { union: [pins, { ...pins, rotate: 90, origin: C }, body] },
+            rect(300, 300, 424, 424, r * 0.6),
+          ],
+        }),
+        accent(rect(384, 384, 256, 256, pick(rand, [36, 128]))),
+      );
+    },
+  },
+  {
+    id: 'pixels',
+    kind: 'subject',
+    idea: { en: 'a corner of a code that can be scanned', tr: 'okutulabilen bir kodun köşesi' },
+    draw({ rand }) {
+      const r = pick(rand, [24, 90]);
+      const eye = (x: number, y: number): Shape => ({
+        union: [{ subtract: [rect(x, y, 420, 420, r * 1.4), rect(x + 92, y + 92, 236, 236, r * 0.7)] }],
+      });
+      const cell = (x: number, y: number): Shape => rect(x, y, 170, 170, r * 0.6);
+      return spec(
+        primary({ union: [eye(72, 72), cell(572, 72), cell(782, 282), cell(72, 572), cell(282, 782)] }),
+        accent(rect(572, 572, 380, 380, r * 1.2)),
+      );
+    },
+  },
+  {
+    id: 'cursor',
+    kind: 'subject',
+    idea: { en: 'a pointer that found its target', tr: 'hedefini bulmuş bir imleç' },
+    draw({ rand }) {
+      const r = pick(rand, [112, 132]);
+      const arrow: Shape = {
+        polygon: {
+          points: [
+            [180, 120],
+            [800, 420],
+            [540, 520],
+            [430, 800],
+          ],
+        },
+        round: 48,
+      };
+      return spec(primary(arrow), accent(circle(770, 760, r)));
+    },
+  },
+  {
+    id: 'signal',
+    kind: 'subject',
+    idea: { en: 'a signal that reaches everyone', tr: 'herkese ulaşan bir sinyal' },
+    draw({ rand }) {
+      const spread = pick(rand, [46, 58]);
+      const c = [512, 800];
+      const wave = (r: number): Shape => ({
+        arc: { c, r, from: -spread, to: spread, width: 112, cap: 'round' },
+      });
+      return spec(primary({ union: [wave(620), wave(390)] }), accent(circle(512, 800, 124)));
+    },
+  },
+  {
+    id: 'cube',
+    kind: 'subject',
+    idea: { en: 'a block seen from above', tr: 'üstten bakılan bir blok' },
+    draw({ rand }) {
+      const g = pick(rand, [40, 46]);
+      const h = 230;
+      const face = (points: number[][]): Shape => ({ polygon: { points }, round: 18 });
+      return spec(
+        primary({
+          union: [
+            face([
+              [124, 330 + g],
+              [512 - g, 554 + g],
+              [512 - g, 962],
+              [124, 738],
+            ]),
+            face([
+              [900, 330 + g],
+              [512 + g, 554 + g],
+              [512 + g, 962],
+              [900, 738],
+            ]),
+          ],
+        }),
+        accent(
+          face([
+            [512, 62],
+            [900, 62 + h - 6],
+            [512, 62 + 2 * h - 12],
+            [124, 62 + h - 6],
+          ]),
+        ),
+      );
+    },
+  },
+  {
+    id: 'prompt',
+    kind: 'subject',
+    idea: { en: 'a line that waits for an answer', tr: 'yanıt bekleyen bir satır' },
+    draw({ rand }) {
+      const w = pick(rand, [116, 132]);
+      return spec(
+        primary({
+          line: {
+            points: [
+              [170, 220],
+              [500, 512],
+              [170, 804],
+            ],
+            width: w,
+            cap: 'round',
+            join: 'round',
+          },
+        }),
+        accent(rect(560, 804 - w / 2, 330, w, pick(rand, [0, w / 2]))),
+      );
+    },
+  },
+  {
+    id: 'bolt',
+    kind: 'subject',
+    idea: { en: 'a spark in a circle', tr: 'çember içinde bir kıvılcım' },
+    draw({ rand }) {
+      const bolt: Shape = {
+        polygon: {
+          points: [
+            [590, 170],
+            [320, 570],
+            [490, 570],
+            [434, 854],
+            [704, 454],
+            [534, 454],
+          ],
+        },
+        round: 16,
+      };
+      return rand() < 0.5
+        ? spec(primary({ subtract: [circle(512, 512, 450), bolt] }))
+        : spec(primary({ ring: { c: C, r: 450, width: 84 } }), accent(bolt));
+    },
+  },
+  {
+    id: 'bean',
+    kind: 'subject',
+    idea: { en: 'a coffee bean', tr: 'bir kahve çekirdeği' },
+    draw({ rand }) {
+      const turn = pick(rand, [32, -32, 48]);
+      const o = { rotate: turn, origin: C };
+      const body: Shape = { ellipse: { c: C, rx: 330, ry: 450 } };
+      const seam = path('M560 -40C330 260 694 764 464 1064', { width: 88 });
+      const left: Shape = path('M560 -40C330 260 694 764 464 1064L-300 1064L-300 -40Z');
+      const halves: Shape = { subtract: [body, seam] };
+      return spec(primary({ intersect: [halves, left], ...o }), accent({ subtract: [halves, left], ...o }));
+    },
+  },
+  {
+    id: 'bowl',
+    kind: 'subject',
+    idea: { en: 'a full bowl, still warm', tr: 'dolu ve hâlâ sıcak bir kâse' },
+    draw({ rand }) {
+      const r = pick(rand, [170, 200]);
+      return spec(
+        accent({ intersect: [circle(512, 440, r + 60), rect(0, 0, 1024, 440)] }),
+        primary({
+          union: [
+            { intersect: [circle(512, 520, 420), rect(0, 520, 1024, 600)] },
+            rect(352, 880, 320, 84, 42),
+          ],
+        }),
+      );
+    },
+  },
+  {
+    id: 'wheat',
+    kind: 'subject',
+    idea: { en: 'an ear of wheat', tr: 'bir buğday başağı' },
+    draw({ rand }) {
+      const tilt = pick(rand, [46, 52]);
+      const grain = (y: number, s: 1 | -1): Shape => ({
+        ...leaf(512 + s * 150, y, 150, 74),
+        rotate: s * tilt,
+        origin: [512 + s * 150, y],
+      });
+      return spec(
+        primary({ union: [420, 640, 860].flatMap((y) => [grain(y, -1), grain(y, 1)]) }),
+        accent(leaf(512, 190, 160, 84)),
+      );
+    },
+  },
+  {
+    id: 'flame',
+    kind: 'subject',
+    idea: { en: 'a flame with a warm heart', tr: 'içi sıcak bir alev' },
+    draw({ rand }) {
+      const flame = path(
+        'M560 70C590 250 830 380 830 640A318 318 0 0 1 194 640C194 500 270 420 330 330C360 420 400 450 440 460C420 320 460 180 560 70Z',
+      );
+      const heart = path('M512 470C580 560 622 610 622 680A110 110 0 0 1 402 680C402 610 444 560 512 470Z');
+      return rand() < 0.35
+        ? spec(primary({ subtract: [flame, heart] }))
+        : spec(primary({ gap: { shape: flame, cut: heart, width: 78 } }), accent(heart));
+    },
+  },
+  {
+    id: 'peaks',
+    kind: 'subject',
+    idea: { en: 'two peaks and the sun behind them', tr: 'iki zirve ve arkalarındaki güneş' },
+    draw({ rand }) {
+      const sunX = pick(rand, [250, 780]);
+      const s = sunX < 512 ? 1 : -1;
+      const x = (n: number) => 512 + s * (n - 512);
+      return spec(
+        accent(circle(sunX, 270, 142)),
+        primary({
+          polygon: {
+            points: [
+              [x(60), 880],
+              [x(330), 520],
+              [x(440), 650],
+              [x(660), 250],
+              [x(980), 880],
+            ],
+          },
+          round: 30,
+        }),
+      );
+    },
+  },
+  {
+    id: 'moon',
+    kind: 'subject',
+    idea: { en: 'a crescent and its star', tr: 'bir hilal ve yıldızı' },
+    draw({ rand }) {
+      const n = pick(rand, [4, 4, 4]);
+      const ray: Shape = leaf(716, 400 - 95, 100, n === 4 ? 46 : 30);
+      return spec(
+        primary({ subtract: [circle(480, 540, 420), circle(640, 430, 350)] }),
+        accent({
+          union: [{ repeat: { shape: ray, n, c: [716, 400] } }, circle(716, 400, 44)],
+        }),
+      );
+    },
+  },
+  {
+    id: 'key',
+    kind: 'subject',
+    idea: { en: 'the key to a place of your own', tr: 'sana ait bir yerin anahtarı' },
+    draw({ rand }) {
+      const turn = pick(rand, [45, -45]);
+      const o = { rotate: turn, origin: C };
+      return spec(
+        accent({ ring: { c: [512, 270], r: 220, width: 110 }, ...o }),
+        primary({
+          union: [
+            rect(457, 560, 110, 440, [0, 0, 40, 40]),
+            rect(520, 690, 210, 96, 24),
+            rect(520, 868, 160, 96, 24),
+          ],
+          ...o,
+        }),
+      );
+    },
+  },
+  {
+    id: 'roof',
+    kind: 'subject',
+    idea: { en: 'a roof over something of value', tr: 'değerli bir şeyin üstünde bir çatı' },
+    draw({ rand }) {
+      const w = pick(rand, [112, 130]);
+      const inside = pick(rand, [rect(392, 600, 240, 300, [120, 120, 0, 0]), circle(512, 740, 150)]);
+      return spec(
+        primary({
+          line: {
+            points: [
+              [110, 560],
+              [512, 200],
+              [914, 560],
+            ],
+            width: w,
+            cap: 'round',
+            join: 'round',
+          },
+        }),
+        accent(inside),
+      );
+    },
+  },
+  {
+    id: 'tag',
+    kind: 'subject',
+    idea: { en: 'a price tag on its string', tr: 'ipine asılı bir fiyat etiketi' },
+    draw({ rand }) {
+      const o = { rotate: pick(rand, [45, -45, 20]), origin: C };
+      const eye = circle(512, 350, 62);
+      return spec(
+        primary({
+          gap: {
+            shape: {
+              polygon: {
+                points: [
+                  [512, 60],
+                  [810, 320],
+                  [810, 960],
+                  [214, 960],
+                  [214, 320],
+                ],
+              },
+              round: 60,
+            },
+            cut: eye,
+            width: 80,
+          },
+          ...o,
+        }),
+        accent({ ...eye, ...o }),
+      );
+    },
+  },
+  {
+    id: 'gift',
+    kind: 'subject',
+    idea: { en: 'something wrapped for you', tr: 'senin için paketlenmiş bir şey' },
+    draw({ rand }) {
+      const r = pick(rand, [40, 90]);
+      return spec(
+        primary({
+          union: [rect(120, 420, 350, 510, [0, 0, 0, r]), rect(554, 420, 350, 510, [0, 0, r, 0])],
+        }),
+        accent({
+          union: [
+            { ...leaf(350, 220, 200, 92), rotate: -52, origin: [350, 220] },
+            { ...leaf(674, 220, 200, 92), rotate: 52, origin: [674, 220] },
+          ],
+        }),
+      );
+    },
+  },
+  {
+    id: 'plus',
+    kind: 'subject',
+    idea: { en: 'care from four sides', tr: 'dört yandan gelen özen' },
+    draw({ rand }) {
+      const r = pick(rand, [60, 145]);
+      const o = { rotate: Math.floor(rand() * 4) * 90, origin: C };
+      return spec(
+        primary({ union: [rect(367, 367, 290, 597, [0, 0, r, r]), rect(60, 367, 904, 290, r)], ...o }),
+        accent({ ...rect(367, 60, 290, 229, [r, r, 0, 0]), ...o }),
+      );
+    },
+  },
+  {
+    id: 'shield',
+    kind: 'subject',
+    idea: { en: 'a shield in two halves', tr: 'iki yarıdan bir kalkan' },
+    draw({ rand }) {
+      const whole = path('M512 60L900 190L900 500C900 730 740 890 512 970C284 890 124 730 124 500L124 190Z');
+      const cut = rand() < 0.5;
+      return cut
+        ? spec(
+            primary({ intersect: [whole, rect(0, 0, 472, 1024)] }),
+            accent({ intersect: [whole, rect(552, 0, 472, 1024)] }),
+          )
+        : spec(
+            primary({
+              subtract: [
+                whole,
+                {
+                  line: {
+                    points: [
+                      [320, 520],
+                      [460, 660],
+                      [710, 390],
+                    ],
+                    width: 104,
+                    cap: 'round',
+                    join: 'round',
+                  },
+                },
+              ],
+            }),
+          );
+    },
+  },
+  {
+    id: 'bulb',
+    kind: 'subject',
+    idea: { en: 'an idea, just lit', tr: 'yeni yanmış bir fikir' },
+    draw({ rand }) {
+      const r = pick(rand, [300, 320]);
+      return spec(
+        accent({
+          union: [
+            circle(512, 390, r),
+            {
+              polygon: {
+                points: [
+                  [330, 560],
+                  [694, 560],
+                  [640, 730],
+                  [384, 730],
+                ],
+              },
+            },
+          ],
+        }),
+        primary(rect(384, 820, 256, 130, pick(rand, [24, 65]))),
+      );
+    },
+  },
+  {
+    id: 'cap',
+    kind: 'subject',
+    idea: { en: 'the hat of the last day of school', tr: 'mezuniyet gününün kepi' },
+    draw({ rand }) {
+      const deep = pick(rand, [170, 200]);
+      return spec(
+        accent({
+          polygon: {
+            points: [
+              [512, 170],
+              [980, 400],
+              [512, 630],
+              [44, 400],
+            ],
+          },
+          round: 26,
+        }),
+        primary(
+          path(
+            `M232 590L512 726L792 590L792 ${590 + deep}C700 ${700 + deep} 324 ${700 + deep} 232 ${590 + deep}Z`,
+          ),
+        ),
+      );
+    },
+  },
+  {
+    id: 'pencil',
+    kind: 'subject',
+    idea: { en: 'a pencil that starts', tr: 'yazmaya başlayan bir kalem' },
+    draw({ rand }) {
+      const turn = pick(rand, [45, 38, -45]);
+      const o = { rotate: turn, origin: C };
+      return spec(
+        primary({ ...rect(382, 40, 260, 590, [90, 90, 0, 0]), ...o }),
+        accent({
+          polygon: {
+            points: [
+              [382, 712],
+              [642, 712],
+              [512, 990],
+            ],
+          },
+          round: 20,
+          ...o,
+        }),
+      );
+    },
+  },
+  {
+    id: 'coins',
+    kind: 'subject',
+    idea: { en: 'savings that grow', tr: 'büyüyen bir birikim' },
+    draw({ rand }) {
+      const r = pick(rand, [60, 24]);
+      const coin = (x: number, y: number): Shape => rect(x, y, 430, 130, r);
+      return spec(
+        primary({ union: [coin(60, 800), coin(60, 590), coin(534, 800)] }),
+        accent(circle(749, 480, 215)),
+      );
+    },
+  },
+  {
+    id: 'pie',
+    kind: 'subject',
+    idea: { en: 'your share of the whole', tr: 'bütünden senin payın' },
+    draw({ rand }) {
+      const from = pick(rand, [0, 20]);
+      const inner = pick(rand, [0, 170]);
+      const t = ((from + 45) * Math.PI) / 180;
+      const push = 84;
+      return spec(
+        primary({ sector: { c: [490, 534], r: 410, from: from + 90, to: from + 360, inner } }),
+        accent({
+          sector: {
+            c: [490 + push * Math.sin(t), 534 - push * Math.cos(t)],
+            r: 410,
+            from,
+            to: from + 90,
+            inner,
+          },
+        }),
+      );
+    },
+  },
+  {
+    id: 'plane',
+    kind: 'subject',
+    idea: { en: 'a paper plane on its way', tr: 'yola çıkmış bir kâğıt uçak' },
+    draw({ rand }) {
+      const lift = pick(rand, [0, -14, 10]);
+      const o = { rotate: lift, origin: C };
+      return spec(
+        primary({
+          polygon: {
+            points: [
+              [950, 110],
+              [70, 470],
+              [370, 600],
+            ],
+          },
+          round: 20,
+          ...o,
+        }),
+        accent({
+          polygon: {
+            points: [
+              [950, 230],
+              [450, 660],
+              [700, 900],
+            ],
+          },
+          round: 20,
+          ...o,
+        }),
+      );
+    },
+  },
+  {
+    id: 'pin',
+    kind: 'subject',
+    idea: { en: 'the place on the map', tr: 'haritadaki yer' },
+    draw({ rand }) {
+      const r = pick(rand, [120, 136]);
+      const place = path('M512 980C330 740 172 590 172 400A340 340 0 0 1 852 400C852 590 694 740 512 980Z');
+      const mid = circle(512, 400, r);
+      return spec(primary({ gap: { shape: place, cut: mid, width: 80 } }), accent(mid));
+    },
+  },
+  {
+    id: 'cat',
+    kind: 'subject',
+    idea: { en: 'a cat that is all ears', tr: 'kulak kesilmiş bir kedi' },
+    draw({ rand }) {
+      const eye = pick(rand, [64, 74]);
+      const face = path(
+        'M150 110L380 270C460 240 564 240 644 270L874 110C900 250 910 420 890 560C860 780 700 910 512 910C324 910 164 780 134 560C114 420 124 250 150 110Z',
+        { round: 26 },
+      );
+      return spec(
+        primary({ subtract: [face, circle(350, 540, eye + 34), circle(674, 540, eye + 34)] }),
+        accent({ union: [circle(350, 540, eye - 18), circle(674, 540, eye - 18)] }),
+      );
+    },
+  },
+  {
+    id: 'fish',
+    kind: 'subject',
+    idea: { en: 'a fish in one stroke', tr: 'tek çizgiden bir balık' },
+    draw({ rand }) {
+      const fat = pick(rand, [230, 260]);
+      const body: Shape = { ...leaf(395, 512, 360, fat), rotate: 90, origin: [395, 512] };
+      return spec(
+        primary({ subtract: [body, circle(230, 490, 52)] }),
+        accent({
+          polygon: {
+            points: [
+              [1000, 260],
+              [1000, 764],
+              [840, 512],
+            ],
+          },
+          round: 24,
+        }),
+      );
+    },
+  },
   // ---- abstract --------------------------------------------------------------------------------------------------
   {
     id: 'tiles',
@@ -470,6 +1079,161 @@ export const MOTIFS: readonly Motif[] = [
       return spec(primary({ union: [at(0), at(1)] }), accent(at(2)));
     },
   },
+  {
+    id: 'eclipse',
+    kind: 'abstract',
+    idea: { en: 'one circle giving way to another', tr: 'birbirine yer açan iki daire' },
+    draw({ rand }) {
+      const at = pick(rand, [
+        [690, 334],
+        [334, 334],
+        [690, 690],
+      ] as const);
+      const small = circle(at[0], at[1], pick(rand, [200, 230]));
+      return spec(primary({ gap: { shape: circle(512, 512, 430), cut: small, width: 84 } }), accent(small));
+    },
+  },
+  {
+    id: 'quarters',
+    kind: 'abstract',
+    idea: { en: 'quarter turns with room for the next', tr: 'sonrakine yer bırakan çeyrek dönüşler' },
+    draw({ rand }) {
+      const g = 42;
+      const q = (from: number, dx: number, dy: number): Shape => ({
+        sector: { c: [512 + dx * g, 512 + dy * g], r: 420, from, to: from + 90 },
+      });
+      const all: Shape[] = [q(0, 1, -1), q(90, 1, 1), q(180, -1, 1), q(270, -1, -1)];
+      const lit = Math.floor(rand() * 4);
+      const away = (lit + 2) % 4;
+      return spec(primary({ union: all.filter((_, i) => i !== lit && i !== away) }), accent(all[lit]!));
+    },
+  },
+  {
+    id: 'pinwheel',
+    kind: 'abstract',
+    idea: { en: 'parts that set each other in motion', tr: 'birbirini döndüren parçalar' },
+    draw({ rand }) {
+      const r = pick(rand, [380, 250]);
+      const blade = rect(
+        552,
+        92,
+        380,
+        380,
+        [r, 0, r, 0].map((v, i) => (i === 2 ? 0 : v)),
+      );
+      return spec(
+        primary({ repeat: { shape: blade, n: 3, c: C, angle: 90 }, rotate: 90, origin: C }),
+        accent(blade),
+      );
+    },
+  },
+  {
+    id: 'stripes',
+    kind: 'abstract',
+    idea: { en: 'one direction, three speeds', tr: 'tek yön, üç hız' },
+    draw({ rand }) {
+      const turn = pick(rand, [0, -45, -30]);
+      const o = { rotate: turn, origin: C };
+      const h = 176;
+      const row = (y: number, x: number, w: number): Shape => rect(x, y, w, h, h / 2);
+      return spec(
+        primary({ union: [row(160, 330, 600), row(688, 94, 600)], ...o }),
+        accent({ ...row(424, 94, 836), ...o }),
+      );
+    },
+  },
+  {
+    id: 'hexagon',
+    kind: 'abstract',
+    idea: { en: 'a strong frame with an open side', tr: 'bir kenarı açık sağlam bir çerçeve' },
+    draw({ rand }) {
+      const at = pick(rand, [0, 1, 4, 5]);
+      const pt = (i: number, r = 392): number[] => {
+        const t = (i * Math.PI) / 3;
+        return [512 + r * Math.sin(t), 512 - r * Math.cos(t)];
+      };
+      const w = 128;
+      const run = [1, 2, 3, 4, 5, 6].map((k) => pt(at + k));
+      const inner = circle(512, 512, pick(rand, [120, 140]));
+      return spec(primary({ line: { points: run, width: w, cap: 'round', join: 'round' } }), accent(inner));
+    },
+  },
+  {
+    id: 'peak',
+    kind: 'abstract',
+    idea: { en: 'the point where three sides meet', tr: 'üç kenarın buluştuğu nokta' },
+    draw({ rand }) {
+      const cut = pick(rand, [430, 520]);
+      const tri: Shape = {
+        polygon: {
+          points: [
+            [512, 80],
+            [964, 890],
+            [60, 890],
+          ],
+        },
+        round: 40,
+      };
+      return spec(
+        accent({ intersect: [tri, rect(0, 0, 1024, cut - 40)] }),
+        primary({ intersect: [tri, rect(0, cut + 40, 1024, 1024)] }),
+      );
+    },
+  },
+  {
+    id: 'grid',
+    kind: 'abstract',
+    idea: { en: 'nine points, one line through them', tr: 'dokuz nokta ve içlerinden geçen bir çizgi' },
+    draw({ rand }) {
+      const down = rand() < 0.5;
+      const r = 104;
+      const at = [172, 512, 852];
+      const lit = (i: number, j: number) => (down ? i === j : i + j === 2);
+      const dots = at.flatMap((x, i) => at.map((y, j) => ({ x, y, on: lit(i, j) })));
+      return spec(
+        primary({ union: dots.filter((d) => !d.on).map((d) => circle(d.x, d.y, r)) }),
+        accent({ union: dots.filter((d) => d.on).map((d) => circle(d.x, d.y, r)) }),
+      );
+    },
+  },
+  {
+    id: 'fold',
+    kind: 'abstract',
+    idea: { en: 'a sheet with one corner turned', tr: 'bir köşesi kıvrılmış bir yaprak' },
+    draw({ rand }) {
+      const r = pick(rand, [150, 230]);
+      const turn = pick(rand, [0, 90]);
+      const o = { rotate: turn, origin: C };
+      return spec(
+        primary({
+          subtract: [
+            rect(100, 100, 824, 824, r),
+            {
+              polygon: {
+                points: [
+                  [470, 40],
+                  [1000, 40],
+                  [1000, 554],
+                ],
+              },
+            },
+          ],
+          ...o,
+        }),
+        accent({
+          polygon: {
+            points: [
+              [640, 100],
+              [924, 100],
+              [924, 384],
+            ],
+          },
+          round: 30,
+          ...o,
+        }),
+      );
+    },
+  },
   // ---- letter ----------------------------------------------------------------------------------------------------
   {
     id: 'letter-tile',
@@ -521,22 +1285,134 @@ export const MOTIFS: readonly Motif[] = [
       );
     },
   },
+  {
+    id: 'letter-ring',
+    kind: 'letter',
+    idea: { en: 'the first letter in an open ring', tr: 'açık bir halkanın içinde ilk harf' },
+    draw({ rand, letter, font, weight }) {
+      const at = pick(rand, [45, 135, 225]);
+      return spec(
+        accent({ arc: { c: C, r: 420, from: at + 34, to: at + 326, width: 92, cap: 'round' } }),
+        primary({ glyph: { text: letter, font, weight, height: 400, c: C } }),
+      );
+    },
+  },
+  {
+    id: 'letter-line',
+    kind: 'letter',
+    plainOnly: true,
+    idea: { en: 'the first letter on firm ground', tr: 'sağlam zeminde duran ilk harf' },
+    draw({ rand, letter, font, weight }) {
+      const w = pick(rand, [640, 420]);
+      const h = pick(rand, [96, 110]);
+      return spec(
+        primary({ glyph: { text: letter, font, weight, height: 640, c: [512, 400] } }),
+        accent(rect(512 - w / 2, 836, w, h, pick(rand, [0, h / 2]))),
+      );
+    },
+  },
+  {
+    id: 'letter-corner',
+    kind: 'letter',
+    idea: { en: 'the first letter with a lit corner', tr: 'bir köşesi parlayan ilk harf' },
+    draw({ rand, letter, font, weight }) {
+      const r = pick(rand, [120, 230]);
+      const dot = circle(826, 198, 138);
+      return spec(
+        primary({
+          subtract: [
+            { gap: { shape: rect(72, 132, 820, 820, r), cut: dot, width: 80 } },
+            { glyph: { text: letter, font, weight, height: 430, c: [470, 560] } },
+          ],
+        }),
+        accent(dot),
+      );
+    },
+  },
+  {
+    id: 'letter-split',
+    kind: 'letter',
+    idea: { en: 'the first letter across two fields', tr: 'iki alana yayılan ilk harf' },
+    draw({ rand, letter, font, weight }) {
+      const flat = rand() < 0.5;
+      const r = pick(rand, [90, 400]);
+      const whole = rect(72, 72, 880, 880, r);
+      const g: Shape = { glyph: { text: letter, font, weight, height: 500, c: C } };
+      const first = flat ? rect(0, 0, 1024, 474) : rect(0, 0, 474, 1024);
+      const second = flat ? rect(0, 550, 1024, 474) : rect(550, 0, 474, 1024);
+      return spec(
+        primary({ subtract: [{ intersect: [whole, first] }, g] }),
+        accent({ subtract: [{ intersect: [whole, second] }, g] }),
+      );
+    },
+  },
+  {
+    id: 'letter-frame',
+    kind: 'letter',
+    idea: { en: 'the first letter in the viewfinder', tr: 'vizördeki ilk harf' },
+    draw({ rand, letter, font, weight }) {
+      const both = rand() < 0.5;
+      const len = 250;
+      const corner: Shape = {
+        line: {
+          points: [
+            [110, 110 + len],
+            [110, 110],
+            [110 + len, 110],
+          ],
+          width: 92,
+          cap: 'round',
+          join: 'round',
+        },
+      };
+      const turns = both ? [0, 90, 180, 270] : [90, 270];
+      return spec(
+        accent({ union: turns.map((a) => ({ ...corner, rotate: a, origin: C })) }),
+        primary({ glyph: { text: letter, font, weight, height: 430, c: C } }),
+      );
+    },
+  },
+  {
+    id: 'letter-leaf',
+    kind: 'letter',
+    plainOnly: true,
+    idea: { en: 'the first letter with a new leaf', tr: 'yeni bir yaprak veren ilk harf' },
+    draw({ rand, letter, font, weight }) {
+      const turn = pick(rand, [42, 56]);
+      return spec(
+        primary({ glyph: { text: letter, font, weight, height: 560, c: [430, 700] } }),
+        accent({ ...leaf(730, 190, 190, 96), rotate: turn, origin: [730, 190] }),
+      );
+    },
+  },
 ];
 
 /** What a business may be about, and the drawings that say it, the most telling one first. */
 export const SUBJECTS = {
-  food: ['citrus', 'leaf', 'sprout'],
-  cafe: ['cup', 'drop'],
-  nature: ['leaf', 'sprout', 'bloom'],
-  beauty: ['bloom', 'drop', 'petals'],
-  home: ['house', 'arches', 'sprout'],
-  shop: ['bag', 'heart', 'tiles'],
-  health: ['heart', 'drop', 'sprout'],
-  education: ['book', 'steps', 'compass'],
-  technology: ['brackets', 'bars', 'compass'],
-  finance: ['bars', 'compass', 'sprout'],
-  travel: ['compass', 'waves', 'orbit'],
-  pets: ['paw', 'heart'],
+  food: ['bowl', 'citrus', 'wheat', 'flame', 'leaf', 'fish'],
+  cafe: ['cup', 'bean', 'drop', 'moon', 'flame'],
+  nature: ['leaf', 'sprout', 'peaks', 'bloom', 'wheat'],
+  beauty: ['bloom', 'moon', 'drop', 'petals', 'leaf', 'eclipse'],
+  home: ['house', 'roof', 'key', 'arches', 'cube'],
+  shop: ['bag', 'tag', 'gift', 'heart', 'tiles', 'cube'],
+  health: ['plus', 'heart', 'shield', 'drop', 'sprout'],
+  education: ['book', 'pencil', 'cap', 'bulb', 'steps', 'compass'],
+  technology: [
+    'nodes',
+    'chip',
+    'pixels',
+    'cursor',
+    'signal',
+    'cube',
+    'prompt',
+    'bolt',
+    'brackets',
+    'bars',
+    'hexagon',
+  ],
+  finance: ['coins', 'pie', 'bars', 'shield', 'compass', 'peak'],
+  travel: ['plane', 'pin', 'peaks', 'compass', 'waves', 'orbit'],
+  pets: ['paw', 'cat', 'heart', 'fish'],
   other: [],
 } as const satisfies Record<string, readonly string[]>;
 export type Subject = keyof typeof SUBJECTS;

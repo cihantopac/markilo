@@ -325,11 +325,9 @@ export async function startIdentity(input: StarterInput): Promise<StarterResult>
       abstract: MOTIFS.filter((m) => m.kind === 'abstract' && !allowed.includes(m.id)),
       letter: letters,
     }[kind];
-    // Which recipe comes first is the name's own, not the score's, which would favour the same few shapes for everybody;
-    // of the drawings that say the subject, the most telling leads for most names. A later round starts further down.
-    const telling = kind === 'subject' ? wanted.find((m) => m.id === allowed[0]) : undefined;
-    const lead = telling && order() < 0.7 ? [telling] : [];
-    const mine = [...lead, ...shuffled(wanted, order).filter((m) => !lead.includes(m))];
+    // Which recipe comes first is the name's own, not the score's, which would favour the same few shapes for
+    // everybody. A later round starts further down.
+    const mine = shuffled(wanted, order);
     const start = mine.length ? (round - 1) % mine.length : 0;
     const queue = [
       ...mine.slice(start),

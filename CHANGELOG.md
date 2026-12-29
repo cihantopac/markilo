@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-29
+
+### Added
+
+- `markilo start` draws from 68 recipes instead of 25. Technology alone has eleven symbols (it had three), every
+  trade five or more, and there are nine ways to draw the first letter.
+
+### Changed
+
+- The most telling symbol of a trade no longer leads for most names, so two businesses of one trade rarely get the same
+  proposals. The same input still always gives the same result; names drawn before 1.11.0 get other proposals now.
+
 ## [1.10.0] - 2026-12-29
 
 ### Added
