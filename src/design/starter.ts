@@ -1,4 +1,4 @@
-import { contrastRatio, hexToOklch, oklchToHex } from '../analyze/color.js';
+import { contrastRatio, hexToOklch, hexToRgb, oklchToHex } from '../analyze/color.js';
 import { type MarkSample, sampleFromSvg } from '../analyze/mark.js';
 import { compareMarks } from '../analyze/similarity.js';
 import { type ConstructionSpec, compileSpec } from '../construct/compile.js';
@@ -134,7 +134,7 @@ export interface StarterInput {
   locale?: string;
   /** 1 is the first set, 2 the next one, and so on: other drawings for the same name. */
   round?: number;
-  /** Fix the main colour; the accent is then derived from it. */
+  /** The colour the set is built on: the main one, or the accent when it is too light to be read on paper. */
   primary?: string;
   count?: number;
 }
@@ -161,6 +161,8 @@ export interface StarterResult {
   subject: Subject;
   mood: MoodId;
   round: number;
+  /** The colour that was asked for; null when the mood's own were used. */
+  primary: string | null;
   proposals: Starter[];
   /** How many drawings were made and how many passed every check. */
   drawn: number;
@@ -193,10 +195,29 @@ function forDark(hex: string): string {
     c = { ...c, l: Math.min(0.97, c.l + 0.03) };
   return oklchToHex(c);
 }
-/** A companion for a colour the user chose: the opposite side of the wheel, as strong as the accents above. */
-function companion(hex: string): string {
-  const c = hexToOklch(hex);
-  return oklchToHex({ l: 0.68, c: 0.15, h: (c.h + 165) % 360 });
+/** How light a colour looks in grey, 0 to 255: the measure of the check for lightness contrast inside a mark. */
+const grey = (hex: string): number => {
+  const { r, g, b } = hexToRgb(hex);
+  return 0.299 * r + 0.587 * g + 0.114 * b;
+};
+/** The accent of a colour is told apart from it in grey too: a little more than the check asks for. */
+const GREY_APART = 64;
+/** Main colours that stand on paper; a lighter one (a yellow, a mint) is not legible as a name. */
+const MIN_ON_PAPER = 3;
+
+/**
+ * The two colours of a set for the one the user gave. A colour that stands on paper leads, with a companion from the
+ * other side of the wheel; a lighter one becomes the accent beside a dark ink of its own hue.
+ */
+export function coloursFor(hex: string): [primary: string, accent: string] {
+  const given = hex.toLowerCase();
+  const { h } = hexToOklch(given);
+  if (contrastRatio(given, PAPER) < MIN_ON_PAPER) return [oklchToHex({ l: 0.26, c: 0.03, h }), given];
+  const side = (l: number) => oklchToHex({ l, c: 0.15, h: (h + 165) % 360 });
+  const apart = [0.68, 0.74, 0.8, 0.86, 0.45, 0.38, 0.3, 0.24]
+    .map(side)
+    .find((c) => Math.abs(grey(c) - grey(given)) >= GREY_APART);
+  return [given, apart ?? side(0.86)];
 }
 
 interface Drawing {
@@ -279,6 +300,7 @@ export async function startIdentity(input: StarterInput): Promise<StarterResult>
     return !avoid || h < avoid[0] || h > avoid[1];
   });
 
+  const given = input.primary?.toLowerCase() ?? null;
   const base = hash(`${name.toLocaleLowerCase(locale)}|${subject}|${moodId}`);
   const kinds: MotifKind[] = SUBJECTS[subject].length
     ? ['subject', 'abstract', 'letter']
@@ -292,9 +314,7 @@ export async function startIdentity(input: StarterInput): Promise<StarterResult>
     const kind = kinds[i % kinds.length]!;
     // Each proposal has its own colours and its own face; a new round moves on to the next ones.
     const turn = base + i + (round - 1) * count;
-    const [c1, c2] = input.primary
-      ? [input.primary.toLowerCase(), companion(input.primary)]
-      : fitting[turn % fitting.length]!;
+    const [c1, c2] = input.primary ? coloursFor(input.primary) : fitting[turn % fitting.length]!;
     const face = mood.faces[turn % mood.faces.length]!;
     const order = randomFrom(`${base}|order|${kind}`);
     const free = (m: Motif) => !chosen.some((c) => c.motif.id === m.id);
@@ -356,7 +376,8 @@ export async function startIdentity(input: StarterInput): Promise<StarterResult>
     if (!best) continue;
     chosen.push(best);
 
-    const onDark = forDark(c1);
+    // The ink beside a light brand colour turns into a near white, not into a grey.
+    const onDark = c2 === given ? oklchToHex({ l: 0.96, c: 0.012, h: hexToOklch(c1).h }) : forDark(c1);
     const accentOnDark = forDark(c2);
     const loaded = loadBundledFace(face.font, face.weight);
     const word = (color: string) =>
@@ -394,7 +415,16 @@ export async function startIdentity(input: StarterInput): Promise<StarterResult>
       'INVALID_INPUT',
       `No drawing for "${name}" passed the checks; try another mood or subject.`,
     );
-  return { name, subject, mood: moodId, round, proposals, drawn, passed };
+  return {
+    name,
+    subject,
+    mood: moodId,
+    round,
+    primary: given,
+    proposals,
+    drawn,
+    passed,
+  };
 }
 
 /** The set on one picture: each proposal on paper and on dark, with its symbol at 32 and 16 px. */

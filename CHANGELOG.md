@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-29
+
+### Added
+
+- `markilo start --primary` takes light brand colours too. A colour that cannot be read on paper (a yellow, a mint)
+  becomes the accent beside a dark ink of its own hue, and the ink turns into a near white on dark grounds.
+- `starter.json` says which colour was asked for (`primary`, or `null`).
+
+### Fixed
+
+- `markilo start --primary` could give one proposal instead of three: the derived accent was always equally light, and
+  next to a colour of the same lightness the drawings failed the lightness check. It is now chosen to differ.
+
 ## [1.9.0] - 2026-12-28
 
 ### Added
