@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `markilo commission`: three symbols drawn for one business with the help of a model. An endpoint the caller names answers
+  four fixed questions (brief, competitors, drawing, a second look); Markilo collects the competitors' logos, compiles the
+  drawings, measures them, compares them and shows only three that pass. It holds no model key and knows no provider.
+
 ## [1.11.0] - 2026-12-29
 
 ### Added

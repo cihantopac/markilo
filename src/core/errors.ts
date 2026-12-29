@@ -13,6 +13,8 @@ export type ErrorCode =
   | 'LOCKED'
   | 'NO_WORKSPACE'
   | 'STALE_PLAN'
+  /** The helper named with --assist gave nothing usable. */
+  | 'ASSIST'
   | 'IO'
   | 'INTERNAL';
 

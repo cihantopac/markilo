@@ -18,6 +18,7 @@ import { assessQuality } from '../analyze/quality.js';
 import { FORM_CHANGE_LIMIT, formChangeWarning, formIoU, silhouetteIoU } from '../analyze/silhouette.js';
 import { compareMarks, genericity } from '../analyze/similarity.js';
 import { carriesTile, TYPESET_LIMIT, typesetLikeness, wordmarkFont } from '../analyze/typeset.js';
+import { Assist } from '../assist/client.js';
 import { type ConstructionSpec, compileSpec, constructionSvg, memberOf } from '../construct/compile.js';
 import {
   type Reference,
@@ -61,6 +62,7 @@ import {
 } from '../core/types.js';
 import { validateBrief, validateConcept } from '../core/validate.js';
 import { Workspace, withBrandLock } from '../core/workspace.js';
+import { commissionIdentity, competitorBoard } from '../design/commission.js';
 import { addFont, searchFonts } from '../design/font-catalog.js';
 import { fontInfo, listFonts, loadBundledFace, loadFontFile } from '../design/fonts.js';
 import {
@@ -94,7 +96,7 @@ import {
   roundOrder,
   rounds,
 } from '../design/rounds.js';
-import { MOODS, type MoodId, starterBoard, startIdentity } from '../design/starter.js';
+import { MOODS, type MoodId, type Starter, starterBoard, startIdentity } from '../design/starter.js';
 import { wordmarkSvg } from '../design/wordmark.js';
 import { defaultFonts, exploreWordmarks } from '../design/wordmarks.js';
 import { GROUP_INFO, resolveDeliverables, suggestDeliverables } from '../export/deliverables.js';
@@ -175,6 +177,7 @@ import {
 import { verifyConcept } from '../report/quality.js';
 import { brandKeyOf, brandsOf, officialHostsFrom } from '../report/references.js';
 import { type AppListing, downloadIcon, lookupAndroidApp, searchIosApps } from '../research/appstore.js';
+import { collectCompetitors, siteWords } from '../research/collect.js';
 import {
   addReference,
   competitorsFromBrief,
@@ -188,7 +191,7 @@ import { researchFamily } from '../research/family.js';
 import { scanMonorepo } from '../research/monorepo.js';
 import { addFinding, addSource, mergeRepoScan, summarizeProfile } from '../research/profile.js';
 import { DEFAULT_MAX_FILES, scanRepo, summarizeScan } from '../research/repo.js';
-import type { SiteScan } from '../research/site.js';
+import { type SiteScan, scanSite } from '../research/site.js';
 import { researchSite } from '../research/site-research.js';
 import { padViewBoxPercent } from '../svg/compose.js';
 import { CSS_PAINT, lintSvg } from '../svg/lint.js';
@@ -882,6 +885,35 @@ function letteringOptions(c: RunContext, cur: Concept['typography']): { typograp
       ...(lettering && lettering !== 'font' ? { lettering } : {}),
       ...(supporting ? { supporting } : {}),
     },
+  };
+}
+
+/** The files of one proposal, and what `starter.json` and `commission.json` say about it. */
+function writeProposal(dir: string, p: Starter, preview: Buffer, force: boolean) {
+  const files = {
+    symbol: 'symbol.svg',
+    symbolOnDark: 'symbol-on-dark.svg',
+    wordmark: 'wordmark.svg',
+    wordmarkOnDark: 'wordmark-on-dark.svg',
+    horizontal: 'lockup-horizontal.svg',
+    stacked: 'lockup-stacked.svg',
+  } as const;
+  for (const [key, name] of Object.entries(files))
+    writeFileSafe(join(dir, p.id, name), p[key as keyof typeof files], { force });
+  writeFileSafe(join(dir, p.id, 'construction.json'), `${JSON.stringify(p.construction, null, 2)}\n`, {
+    force,
+  });
+  writeFileSafe(join(dir, p.id, 'preview.png'), preview, { force });
+  return {
+    id: p.id,
+    kind: p.kind,
+    motif: p.motif,
+    idea: p.idea,
+    colors: p.colors,
+    type: p.type,
+    checks: p.checks,
+    files: Object.fromEntries(Object.entries(files).map(([k, f]) => [k, `${p.id}/${f}`])),
+    preview: `${p.id}/preview.png`,
   };
 }
 
@@ -3999,33 +4031,7 @@ export const COMMANDS: CommandSpec[] = [
       const previews = await Promise.all(
         result.proposals.map((p) => starterBoard({ ...result, proposals: [p] })),
       );
-      const proposals = result.proposals.map((p, i) => {
-        const files = {
-          symbol: 'symbol.svg',
-          symbolOnDark: 'symbol-on-dark.svg',
-          wordmark: 'wordmark.svg',
-          wordmarkOnDark: 'wordmark-on-dark.svg',
-          horizontal: 'lockup-horizontal.svg',
-          stacked: 'lockup-stacked.svg',
-        } as const;
-        for (const [key, name] of Object.entries(files))
-          writeFileSafe(join(dir, p.id, name), p[key as keyof typeof files], { force });
-        writeFileSafe(join(dir, p.id, 'construction.json'), `${JSON.stringify(p.construction, null, 2)}\n`, {
-          force,
-        });
-        writeFileSafe(join(dir, p.id, 'preview.png'), previews[i]!, { force });
-        return {
-          id: p.id,
-          kind: p.kind,
-          motif: p.motif,
-          idea: p.idea,
-          colors: p.colors,
-          type: p.type,
-          checks: p.checks,
-          files: Object.fromEntries(Object.entries(files).map(([k, f]) => [k, `${p.id}/${f}`])),
-          preview: `${p.id}/preview.png`,
-        };
-      });
+      const proposals = result.proposals.map((p, i) => writeProposal(dir, p, previews[i]!, force));
       const summary = {
         schema: 'markilo/starter@1',
         name: result.name,
@@ -4041,6 +4047,93 @@ export const COMMANDS: CommandSpec[] = [
       };
       writeFileSafe(join(dir, 'starter.json'), `${JSON.stringify(summary, null, 2)}\n`, { force });
       writeFileSafe(join(dir, 'proposals.png'), board, { force });
+      return { out: c.req('out'), ...summary };
+    },
+  },
+  {
+    name: 'commission',
+    summary:
+      'Three symbols drawn for one business with the help of a model: an endpoint you name (--assist) reads the brief, names competitors and draws; Markilo collects the logos, draws, measures and compares, and shows only what passes. The endpoint gets the fixed questions of schemas/assist-questions.json; its token is read from MARKILO_ASSIST_TOKEN.',
+    usage:
+      'commission --name <name> --assist <url> --allow-network [--site <url>] [--about <text>] [--primary <#hex>] [--locale tr] -o <dir> [--force]',
+    options: {
+      name: { type: 'string', description: 'The name as it is written' },
+      assist: { type: 'string', description: 'The endpoint that answers the questions' },
+      site: { type: 'string', description: 'The site of the business' },
+      about: { type: 'string', description: 'What it does, in your words' },
+      primary: { type: 'string', description: 'The colour the name already has' },
+      locale: { type: 'string', description: 'Language of the texts and of the capitals (default en)' },
+      out: { type: 'string', short: 'o', description: 'Folder for the proposals' },
+      force: { type: 'boolean', description: 'Overwrite files' },
+      'allow-network': { type: 'boolean', description: 'Permit network access (ask the user first)' },
+      'allow-private': { type: 'boolean', description: 'Allow local addresses (development only)' },
+    },
+    async run(c) {
+      const dir = file(c, c.req('out'));
+      const force = c.bool('force');
+      if (!c.bool('allow-network'))
+        throw new MarkiloError(
+          'NETWORK_DISABLED',
+          'commission asks an endpoint and reads sites.',
+          'Pass --allow-network.',
+        );
+      const primary = c.str('primary') ? normalizeColor(c.str('primary')!) : undefined;
+      if (c.str('primary') && !primary)
+        throw new MarkiloError('USAGE', '--primary must be a colour, e.g. #1f6f5c.');
+      if (!c.str('site') && !c.str('about'))
+        throw new MarkiloError('USAGE', 'Say what the business does: --site <url> or --about <text>.');
+      const net = {
+        allowNetwork: true,
+        allowPrivate: c.bool('allow-private'),
+        delayMs: 0,
+        timeoutMs: 15_000,
+      };
+      const token = process.env.MARKILO_ASSIST_TOKEN;
+      const assist = new Assist({ url: c.req('assist'), ...(token ? { token } : {}) });
+      const url = c.str('site');
+      const scan = url ? await scanSite(url, { ...net, maxPages: 4 }) : undefined;
+      const result = await commissionIdentity(
+        {
+          name: c.req('name'),
+          locale: c.str('locale') ?? 'en',
+          ...(c.str('about') ? { about: c.str('about')! } : {}),
+          ...(scan ? { site: { url: scan.finalUrl, text: siteWords(scan) } } : {}),
+          ...(primary ? { primary } : {}),
+        },
+        {
+          assist,
+          collect: (found) => collectCompetitors(found, scan?.finalUrl, net),
+          // One line per step on stderr, for whoever shows a waiting screen.
+          onStep: (step) => process.stderr.write(`${JSON.stringify({ step })}\n`),
+        },
+      );
+      const previews = await Promise.all(result.proposals.map((p) => starterBoard({ proposals: [p] })));
+      const board = await competitorBoard(result.competitors);
+      const proposals = result.proposals.map((p, i) => ({
+        ...writeProposal(dir, p, previews[i]!, force),
+        title: p.title,
+        says: p.says,
+        seen: p.seen,
+        closest: p.closest,
+      }));
+      const compared = result.competitors.filter((x) => x.logo).length;
+      const summary = {
+        schema: 'markilo/commission@1',
+        name: result.name,
+        brief: result.brief,
+        competitors: result.competitors.map(({ name, url, why, logo }) => ({
+          name,
+          url,
+          why,
+          compared: logo !== null,
+        })),
+        notDone: [...(compared ? [] : ['competitor-research', 'originality-check']), 'name-check'],
+        assist: result.assist,
+        proposals,
+      };
+      writeFileSafe(join(dir, 'commission.json'), `${JSON.stringify(summary, null, 2)}\n`, { force });
+      writeFileSafe(join(dir, 'proposals.png'), await starterBoard(result), { force });
+      if (board) writeFileSafe(join(dir, 'competitors.png'), board, { force });
       return { out: c.req('out'), ...summary };
     },
   },

@@ -141,7 +141,8 @@ export interface StarterInput {
 
 export interface Starter {
   id: string;
-  kind: MotifKind;
+  /** `custom`: drawn for this name by `markilo commission`. */
+  kind: MotifKind | 'custom';
   motif: string;
   idea: { en: string; tr: string };
   colors: { primary: string; accent: string; onDark: string; accentOnDark: string; paper: string };
@@ -186,7 +187,7 @@ function randomFrom(seed: string): () => number {
   };
 }
 
-const PAPER = '#ffffff';
+export const PAPER = '#ffffff';
 const DARK = '#15171c';
 /** The same hue, light enough to stand on a dark ground. */
 function forDark(hex: string): string {
@@ -196,14 +197,14 @@ function forDark(hex: string): string {
   return oklchToHex(c);
 }
 /** How light a colour looks in grey, 0 to 255: the measure of the check for lightness contrast inside a mark. */
-const grey = (hex: string): number => {
+export const grey = (hex: string): number => {
   const { r, g, b } = hexToRgb(hex);
   return 0.299 * r + 0.587 * g + 0.114 * b;
 };
 /** The accent of a colour is told apart from it in grey too: a little more than the check asks for. */
-const GREY_APART = 64;
+export const GREY_APART = 64;
 /** Main colours that stand on paper; a lighter one (a yellow, a mint) is not legible as a name. */
-const MIN_ON_PAPER = 3;
+export const MIN_ON_PAPER = 3;
 
 /**
  * The two colours of a set for the one the user gave. A colour that stands on paper leads, with a companion from the
@@ -220,7 +221,7 @@ export function coloursFor(hex: string): [primary: string, accent: string] {
   return [given, apart ?? side(0.86)];
 }
 
-interface Drawing {
+export interface Drawing {
   svg: string;
   /** Where the drawing is on its artboard, so a lockup measures from the ink. */
   ink: Box;
@@ -262,6 +263,58 @@ export async function drawIt(
   return last!;
 }
 
+export type Face = Mood['faces'][number];
+
+/** Everything a chosen symbol becomes: on dark, beside its name, and the numbers its checks gave. */
+export async function presentMark(m: {
+  id: string;
+  kind: Starter['kind'];
+  motif: string;
+  idea: Starter['idea'];
+  name: string;
+  locale: string;
+  spec: ConstructionSpec;
+  drawing: Drawing;
+  scored: Omit<ScoredVariant, 'params' | 'warnings'>;
+  colors: readonly [string, string];
+  /** The colour the user gave, or null. */
+  given: string | null;
+  face: Face;
+}): Promise<Starter> {
+  const [c1, c2] = m.colors;
+  const { face, name, locale } = m;
+  // The ink beside a light brand colour turns into a near white, not into a grey.
+  const onDark = c2 === m.given ? oklchToHex({ l: 0.96, c: 0.012, h: hexToOklch(c1).h }) : forDark(c1);
+  const accentOnDark = forDark(c2);
+  const loaded = loadBundledFace(face.font, face.weight);
+  const word = (color: string) =>
+    wordmarkSvg(loaded, name, { case: face.case, tracking: face.tracking, color, locale });
+  const wordmark = word(c1);
+  const lockup = (layout: 'horizontal' | 'stacked') =>
+    composeLockup(m.drawing.svg, wordmark, { layout, title: name, symbolInk: m.drawing.ink }).svg;
+  return {
+    id: m.id,
+    kind: m.kind,
+    motif: m.motif,
+    idea: m.idea,
+    colors: { primary: c1, accent: c2, onDark, accentOnDark, paper: PAPER },
+    type: { font: face.font, weight: face.weight, case: face.case, tracking: face.tracking },
+    symbol: m.drawing.svg,
+    symbolOnDark: (await drawIt(m.spec, onDark, accentOnDark, name)).svg,
+    wordmark,
+    wordmarkOnDark: word(onDark),
+    horizontal: lockup('horizontal'),
+    stacked: lockup('stacked'),
+    construction: m.spec,
+    checks: {
+      score: m.scored.score,
+      legibility16: m.scored.quality.legibility16,
+      genericity: m.scored.genericity.level,
+      warnings: m.scored.quality.warn,
+    },
+  };
+}
+
 /** The list in an order of its own for each seed. */
 function shuffled<T>(from: readonly T[], rand: () => number): T[] {
   const out = [...from];
@@ -275,7 +328,7 @@ function shuffled<T>(from: readonly T[], rand: () => number): T[] {
 /** Drawings of one recipe before the next one gets its turn. */
 const TRIES = 6;
 /** Two marks of one set may not look alike. */
-const MAX_ALIKE = 0.62;
+export const MAX_ALIKE = 0.62;
 
 export async function startIdentity(input: StarterInput): Promise<StarterResult> {
   const name = input.name.normalize('NFC').trim();
@@ -374,39 +427,22 @@ export async function startIdentity(input: StarterInput): Promise<StarterResult>
     if (!best) continue;
     chosen.push(best);
 
-    // The ink beside a light brand colour turns into a near white, not into a grey.
-    const onDark = c2 === given ? oklchToHex({ l: 0.96, c: 0.012, h: hexToOklch(c1).h }) : forDark(c1);
-    const accentOnDark = forDark(c2);
-    const loaded = loadBundledFace(face.font, face.weight);
-    const word = (color: string) =>
-      wordmarkSvg(loaded, name, { case: face.case, tracking: face.tracking, color, locale });
-    const symbolOnDark = (await drawIt(best.spec, onDark, accentOnDark, name)).svg;
-    const wordmark = word(c1);
-    proposals.push({
-      id: `r${round}p${i + 1}`,
-      kind: best.motif.kind,
-      motif: best.motif.id,
-      idea: best.motif.idea,
-      colors: { primary: c1, accent: c2, onDark, accentOnDark, paper: PAPER },
-      type: { font: face.font, weight: face.weight, case: face.case, tracking: face.tracking },
-      symbol: best.svg,
-      symbolOnDark,
-      wordmark,
-      wordmarkOnDark: word(onDark),
-      horizontal: composeLockup(best.svg, wordmark, {
-        layout: 'horizontal',
-        title: name,
-        symbolInk: best.ink,
-      }).svg,
-      stacked: composeLockup(best.svg, wordmark, { layout: 'stacked', title: name, symbolInk: best.ink }).svg,
-      construction: best.spec,
-      checks: {
-        score: best.scored.score,
-        legibility16: best.scored.quality.legibility16,
-        genericity: best.scored.genericity.level,
-        warnings: best.scored.quality.warn,
-      },
-    });
+    proposals.push(
+      await presentMark({
+        id: `r${round}p${i + 1}`,
+        kind: best.motif.kind,
+        motif: best.motif.id,
+        idea: best.motif.idea,
+        name,
+        locale,
+        spec: best.spec,
+        drawing: best,
+        scored: best.scored,
+        colors: [c1, c2],
+        given,
+        face,
+      }),
+    );
   }
   if (!proposals.length)
     throw new MarkiloError(
@@ -426,7 +462,7 @@ export async function startIdentity(input: StarterInput): Promise<StarterResult>
 }
 
 /** The set on one picture: each proposal on paper and on dark, with its symbol at 32 and 16 px. */
-export async function starterBoard(result: StarterResult): Promise<Buffer> {
+export async function starterBoard(result: Pick<StarterResult, 'proposals'>): Promise<Buffer> {
   const W = 1000;
   const H = 220;
   const place = (svg: string, x: number, y: number, w: number, h: number) => {
