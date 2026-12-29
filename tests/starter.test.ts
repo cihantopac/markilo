@@ -214,3 +214,22 @@ describe('a colour the name already has', () => {
     }
   });
 });
+
+describe('different names of one trade', () => {
+  it('rarely get the same drawings', async () => {
+    const names = ['Kişisel QR', 'Atanmatik', 'Ovodock', 'Frameva', 'Vaybak', 'Kodevi', 'Bulutix', 'Notlab'];
+    const sets = await Promise.all(
+      names.map((name) => startIdentity({ name, subject: 'technology', mood: 'technical' })),
+    );
+    for (const at of [0, 1, 2]) {
+      const drawn = sets.map((s) => s.proposals[at]?.motif);
+      expect(new Set(drawn).size, `proposal ${at + 1}: ${drawn.join(', ')}`).toBeGreaterThanOrEqual(5);
+    }
+    // No two names share more than one of their three.
+    for (const [i, a] of sets.entries())
+      for (const b of sets.slice(i + 1)) {
+        const mine = new Set(a.proposals.map((p) => p.motif));
+        expect(b.proposals.filter((p) => mine.has(p.motif)).length).toBeLessThanOrEqual(1);
+      }
+  });
+});
