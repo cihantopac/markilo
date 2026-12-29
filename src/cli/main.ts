@@ -34,6 +34,7 @@ const GROUPS: [string, string[]][] = [
       'refresh',
       'proposals',
       'start',
+      'commission',
       'wordmark',
       'wordmarks',
       'family glyphs',

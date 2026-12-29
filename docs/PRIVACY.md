@@ -3,6 +3,9 @@
 - **Local by default.** The toolchain reads and writes files on your machine and makes no network requests, except
   the research commands (`research site`, `research competitors`, `research app`, `fonts search/add`), which require
   `--allow-network` and are only used after you agree.
+- **`markilo commission`** sends the name, what you say about the business, words and headings of its public site, the
+  collected logos of competitors and the drawings to the one endpoint you name with `--assist`, and to nobody else. Without
+  that command nothing is sent. The token comes from `MARKILO_ASSIST_TOKEN` and is never written to a file.
 - **Gallery server.** `markilo gallery --serve` listens on `127.0.0.1` only (never on your network), requires a random
   token in the URL, rejects other host names (DNS rebinding), serves only the gallery page and approved/exported
   artwork (never research, profiles, answers or feedback), accepts at most 512 KB of validated decisions and stops when
